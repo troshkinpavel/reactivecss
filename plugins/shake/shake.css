@@ -1,0 +1,81 @@
+/* Shake: a screen shake for Reactive CSS, on the "trauma" model games use.
+   Every hit adds trauma (0–100), and time takes it away again. While there is any, whatever shakes jumps to new random
+   offsets every 50ms, by trauma squared: a small hit barely moves it, and hits close together stack into a big shake.
+
+   Markup:
+     <div class="frame">                                     a frame with overflow: clip hides the shaken edges
+       <div class="shake"> … </div>                          what shakes (any number of elements, all together)
+     </div>
+     <button class="shake-hit">Hit</button>                  a click adds trauma
+     <button class="shake-hit shake-heavy">Crash</button>    presets: .shake-light, .shake-heavy
+   From a rule of your own:   --shake-trauma: set(min(100, var(--shake-trauma) + 40));
+
+   Tokens (custom properties; the defaults apply when they are not set)
+     On a .shake element or an ancestor:
+       --shake-strength   the farthest move, at full trauma                        (16px)
+       --shake-angle      the farthest turn, at full trauma                        (1.5deg)
+       --shake-x          how much it moves across, 0–1; 0 for up and down only    (1)
+       --shake-y          how much it moves up and down, 0–1                       (1)
+       --shake-smooth     the glide to each new offset: short rattles, long sways  (50ms)
+       --shake-on         1 to shake, 0 to hold this element still (for nested .shake) (1)
+     On a .shake-hit element:
+       --shake-add        the trauma a click adds                                  (40; .shake-light 20, .shake-heavy 80)
+       --shake-spread     a random plus or minus on that                           (10)
+     On :root:
+       --shake-decay      the trauma lost every 50ms                               (4: a full shake settles in 1.25s)
+
+   States on :root, to read in your own CSS: --shake-trauma (0–100), and the offsets --shake-jx, --shake-jy, --shake-jr
+   (each -1 to 1). Under prefers-reduced-motion nothing moves, but --shake-trauma still rises and falls.
+   Needs the Reactive CSS runtime, 0.10 or later (for :on(every())). The full runtime works; so does a custom build with
+   only the features this file uses (about 32 KB gzipped, against about 59 KB for the full runtime):
+     npx reactive-css build --features events,conditions,timers --out reactive-css.shake.min.js
+
+   Serve this file from your own site: Reactive CSS ignores :on() in cross-origin stylesheets, so linked from a CDN it
+   never reacts. The runtime can come from a CDN.
+
+   MIT licence, part of Reactive CSS: https://github.com/troshkinpavel/reactivecss/tree/main/plugins/shake */
+
+@layer shake {
+  :root {
+    --shake-trauma: state(0);
+    --shake-jx: state(0);
+    --shake-jy: state(0);
+    --shake-jr: state(0);
+    --shake-decay: 4;
+  }
+
+  .shake-hit { --shake-add: 40; --shake-spread: 10; }
+  .shake-light { --shake-add: 20; --shake-spread: 5; }
+  .shake-heavy { --shake-add: 80; --shake-spread: 15; }
+
+  /* A hit: trauma up by its amount, give or take the spread, and a first kick at once (the timer's next tick may be
+     50ms away). */
+  .shake-hit:on(click) {
+    --shake-trauma: set(clamp(0, var(--shake-trauma) + var(--shake-add) + var(--shake-spread) * random(-1, 1), 100));
+    --shake-jx: set(random(-1, 1));
+    --shake-jy: set(random(-1, 1));
+    --shake-jr: set(random(-1, 1));
+  }
+
+  /* While shaken: new offsets every 50ms, and less trauma. The timer runs only while trauma is above 0. */
+  :root:when(--shake-trauma > 0):on(every(50ms)) {
+    --shake-jx: set(random(-1, 1));
+    --shake-jy: set(random(-1, 1));
+    --shake-jr: set(random(-1, 1));
+    --shake-trauma: set(max(0, var(--shake-trauma) - var(--shake-decay)));
+  }
+
+  /* What shakes: the offsets, scaled by trauma squared and the element's own tokens. */
+  .shake {
+    --shake-power: calc(var(--shake-trauma) * var(--shake-trauma) / 10000);
+    translate:
+      calc(var(--shake-jx) * var(--shake-power) * var(--shake-strength, 16px) * var(--shake-x, 1) * var(--shake-on, 1))
+      calc(var(--shake-jy) * var(--shake-power) * var(--shake-strength, 16px) * var(--shake-y, 1) * var(--shake-on, 1));
+    rotate: calc(var(--shake-jr) * var(--shake-power) * var(--shake-angle, 1.5deg) * var(--shake-on, 1));
+    transition: translate var(--shake-smooth, 50ms) linear, rotate var(--shake-smooth, 50ms) linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shake { translate: none; rotate: none; }
+  }
+}
