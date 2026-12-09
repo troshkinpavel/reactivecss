@@ -1,15 +1,23 @@
 # Plugins
 
 Small CSS libraries built on Reactive CSS. Each is one stylesheet in its own folder, with its tokens and markup
-documented at the top of the file. They are not part of the npm package: load them from jsDelivr, or copy the file.
+documented at the top of the file. They are not part of the npm package.
+
+Serve a plugin from your own site, next to your pages. Reactive CSS ignores `:on()`, `bind:` and the other rules that
+act on the page in cross-origin stylesheets (a security rule), so a plugin linked straight from a CDN loads its styles
+but never reacts. The runtime itself can come from a CDN. Get a pinned copy of the plugin from jsDelivr:
+
+```sh
+curl -o shake.css https://cdn.jsdelivr.net/gh/troshkinpavel/reactivecss@<commit or tag>/plugins/shake/shake.css
+```
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@reactivecss/core@0.10.0/dist/reactive-css.min.js" defer></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/troshkinpavel/reactivecss@<commit or tag>/plugins/<name>/<name>.css">
+<link rel="stylesheet" href="shake.css">
 ```
 
-Pin the link to a commit or a tag, so the file never changes under your page. `@main` always serves the latest
-version, and jsDelivr can cache it for up to a day.
+Pin the address to a commit or a tag, so you always get the same file. `@main` gives the latest version, and
+jsDelivr can cache it for up to a day.
 
 | Plugin | What it does | Needs | Features, for a custom build |
 |---|---|---|---|

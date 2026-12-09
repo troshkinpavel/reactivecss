@@ -30,6 +30,9 @@
    only the features this file uses (about 32 KB gzipped, against about 59 KB for the full runtime):
      npx reactive-css build --features events,conditions,timers --out reactive-css.shake.min.js
 
+   Serve this file from your own site: Reactive CSS ignores :on() in cross-origin stylesheets, so linked from a CDN it
+   never reacts. The runtime can come from a CDN.
+
    MIT licence, part of Reactive CSS: https://github.com/troshkinpavel/reactivecss/tree/main/plugins/shake */
 
 @layer shake {
